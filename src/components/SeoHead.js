@@ -6,20 +6,17 @@ export default function SeoHead({
   description,
   url = "",
   image = "/og-image.jpg",
-  keywords = "", // ← opsiyonel eklendi
+  keywords = "",
 }) {
-  console.log("title:", title);
-  console.log("description:", description);
-  console.log("url:", url);
-  console.log("image:", image);
-  console.log("keywords:", keywords);
   return (
     <Head>
-      <title>{title} | HukukiRehber</title>
+      <title>{`${title} | Dilekçe Rehberi`}</title>
       <meta name="description" content={description} />
       {keywords && <meta name="keywords" content={keywords} />}
       <meta name="robots" content="index, follow" />
-      <meta name="author" content="HukukiRehber" />
+      <meta name="author" content="Dilekçe Rehberi" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta name="theme-color" content="#1b3a5b" />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={image} />

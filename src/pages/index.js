@@ -1,58 +1,315 @@
+import { useMemo, useRef, useState } from "react";
 import SeoHead from "@/components/SeoHead";
-import { useRouter } from "next/router";
+import SiteHeader from "@/components/SiteHeader";
 import Footer from "@/components/Footer";
+import AdSlot, { ADS_ENABLED } from "@/components/AdSlot";
+import TemplatePicker from "@/components/TemplatePicker";
+import PetitionForm from "@/components/PetitionForm";
+import PetitionPreview from "@/components/PetitionPreview";
+import { getTemplate } from "@/data/templates";
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+const emptyPersonal = {
+  adSoyad: "",
+  tcKimlik: "",
+  davali: "",
+  adres: "",
+  telefon: "",
+  eposta: "",
+  ekler: "",
+};
+
+function buildInitialData() {
+  const tpl = getTemplate("kamu-genel");
+  return {
+    ...emptyPersonal,
+    makam: tpl.makam,
+    konu: tpl.konu,
+    aciklama: tpl.aciklama,
+    hukukiSebepler: "",
+    deliller: "",
+    talep: tpl.talep,
+    tarih: today(),
+    legal: tpl.legal,
+  };
+}
 
 export default function Home() {
-  const router = useRouter();
+  const [activeCategory, setActiveCategory] = useState("kamu");
+  const [templateId, setTemplateId] = useState("kamu-genel");
+  const [data, setData] = useState(buildInitialData);
+  const [downloading, setDownloading] = useState(false);
+  const previewRef = useRef(null);
 
-  const modules = [
-    { slug: "is-hukuku", title: "İş Hukuku", desc: "Çalışan hakları, fesih, tazminat" },
-    { slug: "borclar-hukuku", title: "Borçlar Hukuku", desc: "Kira, alacak, tahliye" },
-    { slug: "tuketici-hukuku", title: "Tüketici Hukuku", desc: "Ayıplı mal, iade, garanti" },
-    { slug: "aile-hukuku", title: "Aile Hukuku", desc: "Boşanma, nafaka, velayet" },
-    { slug: "trafik-hukuku", title: "Trafik Hukuku", desc: "Cezalar, kazalar, itirazlar" },
-    { slug: "ceza-hukuku", title: "Ceza Hukuku", desc: "Savunma hakları, dava süreçleri" },
-    { slug: "icra-ve-iflas-hukuku", title: "İcra ve İflas Hukuku", desc: "Haciz, icra, iflas işlemleri" },
-    { slug: "vergi-hukuku", title: "Vergi Hukuku", desc: "Vergi cezaları, itirazlar" },
-  ];
+  const template = useMemo(() => getTemplate(templateId), [templateId]);
+
+  function handleSelectTemplate(id) {
+    const tpl = getTemplate(id);
+    setTemplateId(id);
+    setData((prev) => ({
+      ...prev,
+      makam: tpl.makam,
+      konu: tpl.konu,
+      aciklama: tpl.aciklama,
+      talep: tpl.talep,
+      hukukiSebepler: "",
+      deliller: "",
+      legal: tpl.legal,
+    }));
+  }
+
+  function handleCategoryChange(cat) {
+    setActiveCategory(cat);
+  }
+
+  function handleFieldChange(key, value) {
+    setData((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handlePrint() {
+    window.print();
+  }
+
+  async function handleDownloadPdf() {
+    if (!previewRef.current) return;
+    setDownloading(true);
+    try {
+      const [{ default: html2canvas }, jsPDFModule] = await Promise.all([
+        import("html2canvas"),
+        import("jspdf"),
+      ]);
+      const jsPDF = jsPDFModule.jsPDF || jsPDFModule.default;
+
+      const canvas = await html2canvas(previewRef.current, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      const pdf = new jsPDF({ unit: "mm", format: "a4" });
+      const pageW = 210;
+      const pageH = 297;
+      const imgH = (canvas.height * pageW) / canvas.width;
+
+      let heightLeft = imgH;
+      let position = 0;
+      pdf.addImage(imgData, "JPEG", 0, position, pageW, imgH);
+      heightLeft -= pageH;
+      while (heightLeft > 0) {
+        position -= pageH;
+        pdf.addPage();
+        pdf.addImage(imgData, "JPEG", 0, position, pageW, imgH);
+        heightLeft -= pageH;
+      }
+
+      const fileName = `${template.id || "dilekce"}.pdf`;
+      pdf.save(fileName);
+    } catch (err) {
+      console.log("[v0] PDF oluşturma hatası:", err?.message);
+      // Yedek olarak tarayıcının yazdır penceresini aç
+      window.print();
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
     <>
       <SeoHead
-        title="Hukuki Rehber | Yapay Zeka Destekli Hukuk Rehberi"
-        description="Hukuki sorularınıza hızlı, doğru ve Türk hukuku odaklı cevaplar sunan yapay zekâ destekli dijital hukuk rehberi."
+        title="Dilekçe Oluştur"
+        description="Hukuki ve günlük kamu işleriniz için Türk dilekçe formatında, canlı önizlemeli ve PDF indirilebilir ücretsiz dilekçe oluşturucu."
         url="https://hukukirehber.com"
-        keywords="hukuk, yapay zeka, avukat, iş hukuku, tüketici hakları, ceza hukuku, kira hukuku, Türkiye hukuku"
-        image="https://hukukirehber.com/og-images/og-home.jpg"
+        keywords="dilekçe, dilekçe örneği, dilekçe oluştur, mahkeme dilekçesi, kamu dilekçesi, PDF dilekçe, Türkiye dilekçe formatı"
       />
 
-      <main className="min-h-screen bg-gray-50 px-6 py-10 text-gray-800 font-sans">
-        <div className="max-w-5xl mx-auto space-y-10">
-          {/* Başlık */}
-          <header className="text-center">
-            <h1 className="text-3xl font-bold mb-2">Hukuki Rehber</h1>
-            <p className="text-gray-600">
-              Yapay zekâ destekli hukuki bilgilendirme asistanı
-            </p>
-          </header>
+      <SiteHeader />
 
-          {/* Modül Kartları */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {modules.map((modul, i) => (
-              <div
-                key={i}
-                onClick={() => router.push(`/modules/${modul.slug}`)}
-                className="border border-gray-300 rounded-xl p-4 bg-white hover:shadow-md transition cursor-pointer"
-              >
-                <h3 className="text-lg font-semibold">{modul.title}</h3>
-                <p className="text-sm text-gray-600 mt-1">{modul.desc}</p>
-              </div>
-            ))}
+      <main className="min-h-screen bg-background pb-4 text-foreground">
+        {/* Hero */}
+        <section className="border-b border-border bg-card">
+          <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6">
+            <h1 className="max-w-3xl text-balance font-serif text-3xl font-semibold leading-tight text-foreground sm:text-4xl">
+              Resmî dilekçenizi dakikalar içinde, doğru formatta hazırlayın
+            </h1>
+            <p className="mt-3 max-w-2xl text-pretty leading-relaxed text-muted">
+              Formu doldurun, dilekçenizi sağ tarafta A4 sayfası üzerinde canlı
+              olarak görün ve hazır olduğunda PDF olarak indirin. Mahkeme
+              dilekçelerinden belediye başvurularına kadar Türk dilekçe
+              formatına uygun şablonlar.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+              <Badge>Türk dilekçe formatı</Badge>
+              <Badge>Canlı A4 önizleme</Badge>
+              <Badge>PDF olarak indir</Badge>
+              <Badge>Ücretsiz</Badge>
+            </div>
+          </div>
+        </section>
+
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
+          {/* Üst reklam alanı */}
+          {ADS_ENABLED && (
+            <div className="py-6">
+              <AdSlot label="Reklam Alanı — Üst Banner" height={110} slot="top-banner" />
+            </div>
+          )}
+
+          {/* Şablon seçimi */}
+          <section className="mb-8">
+            <h2 className="mb-4 font-serif text-xl font-semibold text-foreground">
+              1. Dilekçe türünü seçin
+            </h2>
+            <TemplatePicker
+              activeCategory={activeCategory}
+              onCategoryChange={handleCategoryChange}
+              templateId={templateId}
+              onSelect={handleSelectTemplate}
+            />
           </section>
 
-          <Footer />
+          {/* Oluşturucu: form + önizleme */}
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_794px]">
+            {/* Sol: form */}
+            <div className="min-w-0">
+              <h2 className="mb-4 font-serif text-xl font-semibold text-foreground">
+                2. Bilgileri doldurun
+              </h2>
+              <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <PetitionForm
+                  data={data}
+                  onChange={handleFieldChange}
+                  legal={data.legal}
+                />
+              </div>
+
+              {/* Form altı reklam */}
+              {ADS_ENABLED && (
+                <div className="mt-6">
+                  <AdSlot label="Reklam Alanı" height={250} slot="in-form" />
+                </div>
+              )}
+            </div>
+
+            {/* Sağ: önizleme */}
+            <div className="min-w-0">
+              <div className="lg:sticky lg:top-20">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-serif text-xl font-semibold text-foreground">
+                    3. Canlı önizleme
+                  </h2>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handlePrint}
+                      className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:border-primary/50"
+                    >
+                      <PrinterIcon />
+                      Yazdır
+                    </button>
+                    <button
+                      onClick={handleDownloadPdf}
+                      disabled={downloading}
+                      className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                    >
+                      <DownloadIcon />
+                      {downloading ? "Hazırlanıyor..." : "PDF İndir"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-2xl border border-border bg-[#57606f]/10 p-4">
+                  <div className="mx-auto w-fit shadow-xl shadow-black/10 ring-1 ring-black/5">
+                    <PetitionPreview ref={previewRef} data={data} />
+                  </div>
+                </div>
+
+                <p className="mt-3 text-center text-xs text-muted">
+                  İndirdiğiniz PDF üzerinde sağ tıklayıp kaydedebilir veya
+                  yazdırabilirsiniz.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Alt reklam alanı */}
+          {ADS_ENABLED && (
+            <div className="py-8">
+              <AdSlot label="Reklam Alanı — Alt Banner" height={110} slot="bottom-banner" />
+            </div>
+          )}
         </div>
       </main>
+
+      <Footer />
     </>
+  );
+}
+
+function Badge({ children }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="text-accent"
+        aria-hidden="true"
+      >
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      {children}
+    </span>
+  );
+}
+
+function PrinterIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 9V2h12v7" />
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <rect x="6" y="14" width="12" height="8" rx="1" />
+    </svg>
+  );
+}
+
+function DownloadIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M12 15V3" />
+    </svg>
   );
 }
