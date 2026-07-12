@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import SeoHead from "@/components/SeoHead";
 import SiteHeader from "@/components/SiteHeader";
 import Footer from "@/components/Footer";
-import AdSlot from "@/components/AdSlot";
+import AdSlot, { ADS_ENABLED } from "@/components/AdSlot";
 import TemplatePicker from "@/components/TemplatePicker";
 import PetitionForm from "@/components/PetitionForm";
 import PetitionPreview from "@/components/PetitionPreview";
@@ -153,9 +153,11 @@ export default function Home() {
 
         <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
           {/* Üst reklam alanı */}
-          <div className="py-6">
-            <AdSlot label="Reklam Alanı — Üst Banner" height={110} slot="top-banner" />
-          </div>
+          {ADS_ENABLED && (
+            <div className="py-6">
+              <AdSlot label="Reklam Alanı — Üst Banner" height={110} slot="top-banner" />
+            </div>
+          )}
 
           {/* Şablon seçimi */}
           <section className="mb-8">
@@ -186,9 +188,11 @@ export default function Home() {
               </div>
 
               {/* Form altı reklam */}
-              <div className="mt-6">
-                <AdSlot label="Reklam Alanı" height={250} slot="in-form" />
-              </div>
+              {ADS_ENABLED && (
+                <div className="mt-6">
+                  <AdSlot label="Reklam Alanı" height={250} slot="in-form" />
+                </div>
+              )}
             </div>
 
             {/* Sağ: önizleme */}
@@ -232,9 +236,11 @@ export default function Home() {
           </div>
 
           {/* Alt reklam alanı */}
-          <div className="py-8">
-            <AdSlot label="Reklam Alanı — Alt Banner" height={110} slot="bottom-banner" />
-          </div>
+          {ADS_ENABLED && (
+            <div className="py-8">
+              <AdSlot label="Reklam Alanı — Alt Banner" height={110} slot="bottom-banner" />
+            </div>
+          )}
         </div>
       </main>
 
