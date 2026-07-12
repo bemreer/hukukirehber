@@ -3,7 +3,7 @@ import Script from "next/script";
 
 export default function Document() {
   return (
-    <Html lang="tr">
+    <Html lang="tr" className="bg-background">
       <Head>
         {/* Google Analytics */}
         <Script

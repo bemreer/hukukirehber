@@ -1,26 +1,79 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Neutrals */
+  --background: #eef1f5;
+  --foreground: #1a2433;
+  --card: #ffffff;
+  --muted: #64748b;
+  --border: #dbe1e9;
+
+  /* Brand */
+  --primary: #1b3a5b;
+  --primary-foreground: #ffffff;
+  --accent: #b0873f;
+  --accent-foreground: #ffffff;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-lora);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+}
+
+/* A4 sheet used for the live petition preview and PDF capture */
+.a4-sheet {
+  width: 794px;
+  min-height: 1123px;
+  background: #ffffff;
+  color: #111827;
+  padding: 96px 76px 90px;
+  font-family: var(--font-lora), "Times New Roman", serif;
+  font-size: 15px;
+  line-height: 1.9;
+  box-sizing: border-box;
+}
+
+.a4-sheet p {
+  margin: 0;
+}
+
+/* Native print / save-as-PDF: isolate the A4 sheet */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .a4-sheet,
+  .a4-sheet * {
+    visibility: visible;
+  }
+  .a4-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
+    box-shadow: none;
+    width: 210mm;
+    min-height: 297mm;
+    padding: 25mm 20mm;
+  }
+  @page {
+    size: A4;
+    margin: 0;
+  }
 }
