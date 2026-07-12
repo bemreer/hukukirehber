@@ -55,23 +55,46 @@ body {
 
 /* Native print / save-as-PDF: isolate the A4 sheet */
 @media print {
-  body * {
-    visibility: hidden;
+  header,
+  footer,
+  .no-print {
+    display: none !important;
   }
-  .a4-sheet,
-  .a4-sheet * {
-    visibility: visible;
+
+  body,
+  main,
+  .grid {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    background: transparent !important;
   }
+
+  /* Reset ScaledPreview wrappers so the a4-sheet prints at page 1, full size */
+  .preview-scaler-wrapper {
+    overflow: visible !important;
+    height: auto !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  .preview-scaler {
+    transform: none !important;
+    width: auto !important;
+    box-shadow: none !important;
+  }
+
   .a4-sheet {
-    position: absolute;
-    top: 0;
-    left: 0;
-    margin: 0;
+    margin: 0 auto;
     box-shadow: none;
     width: 210mm;
     min-height: 297mm;
     padding: 25mm 20mm;
+    background: #ffffff;
   }
+
   @page {
     size: A4;
     margin: 0;

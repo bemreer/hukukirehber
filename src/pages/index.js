@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SeoHead from "@/components/SeoHead";
 import SiteHeader from "@/components/SiteHeader";
 import Footer from "@/components/Footer";
@@ -37,12 +37,71 @@ function buildInitialData() {
   };
 }
 
+/** A4 sheet is always 794px wide. This wrapper scales it down so it never
+ *  overflows its container, regardless of viewport width. */
+const A4_WIDTH = 794;
+
+function ScaledPreview({ previewRef, data }) {
+  const wrapperRef = useRef(null);
+  const innerRef = useRef(null);
+  const [scale, setScale] = useState(1);
+  const [innerHeight, setInnerHeight] = useState(1123);
+
+  const updateScale = useCallback(() => {
+    if (!wrapperRef.current) return;
+    // p-3 = 12px each side → 24px total padding
+    const availableWidth = wrapperRef.current.offsetWidth - 24;
+    const nextScale = Math.min(1, availableWidth / A4_WIDTH);
+    setScale(nextScale);
+    if (innerRef.current) {
+      setInnerHeight(innerRef.current.scrollHeight);
+    }
+  }, []);
+
+  useEffect(() => {
+    updateScale();
+    const ro = new ResizeObserver(updateScale);
+    if (wrapperRef.current) ro.observe(wrapperRef.current);
+    if (innerRef.current) ro.observe(innerRef.current);
+    return () => ro.disconnect();
+  }, [updateScale]);
+
+  // Re-measure whenever petition content changes (text can grow/shrink the A4 sheet)
+  useEffect(() => {
+    updateScale();
+  }, [data, updateScale]);
+
+  return (
+    <div
+      ref={wrapperRef}
+      className="preview-scaler-wrapper overflow-hidden rounded-2xl border border-border bg-[#57606f]/10 p-3"
+    >
+      {/* height shim: keeps container at the scaled document height */}
+      <div style={{ height: scale * innerHeight }}>
+        <div
+          ref={innerRef}
+          className="preview-scaler"
+          style={{
+            transformOrigin: "top left",
+            transform: `scale(${scale})`,
+            width: A4_WIDTH,
+            boxShadow: "0 20px 40px rgba(0,0,0,0.12)",
+          }}
+        >
+          <PetitionPreview ref={previewRef} data={data} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState("kamu");
   const [templateId, setTemplateId] = useState("kamu-genel");
   const [data, setData] = useState(buildInitialData);
   const [downloading, setDownloading] = useState(false);
   const previewRef = useRef(null);
+
 
   const template = useMemo(() => getTemplate(templateId), [templateId]);
 
@@ -100,7 +159,7 @@ export default function Home() {
       let position = 0;
       pdf.addImage(imgData, "JPEG", 0, position, pageW, imgH);
       heightLeft -= pageH;
-      while (heightLeft > 0) {
+      while (heightLeft > 5) {
         position -= pageH;
         pdf.addPage();
         pdf.addImage(imgData, "JPEG", 0, position, pageW, imgH);
@@ -129,56 +188,51 @@ export default function Home() {
 
       <SiteHeader />
 
-      <main className="min-h-screen bg-background pb-4 text-foreground">
-        {/* Hero */}
-        <section className="border-b border-border bg-card">
-          <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6">
-            <h1 className="max-w-3xl text-balance font-serif text-3xl font-semibold leading-tight text-foreground sm:text-4xl">
-              Resmî dilekçenizi dakikalar içinde, doğru formatta hazırlayın
-            </h1>
-            <p className="mt-3 max-w-2xl text-pretty leading-relaxed text-muted">
-              Formu doldurun, dilekçenizi sağ tarafta A4 sayfası üzerinde canlı
-              olarak görün ve hazır olduğunda PDF olarak indirin. Mahkeme
-              dilekçelerinden belediye başvurularına kadar Türk dilekçe
-              formatına uygun şablonlar.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-              <Badge>Türk dilekçe formatı</Badge>
-              <Badge>Canlı A4 önizleme</Badge>
-              <Badge>PDF olarak indir</Badge>
-              <Badge>Ücretsiz</Badge>
+      <main className="min-h-screen bg-background pb-8 text-foreground">
+        {/* Compact hero strip */}
+        <section className="no-print border-b border-border bg-card">
+          <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 className="font-serif text-xl font-semibold leading-snug text-foreground sm:text-2xl">
+                  Resmî dilekçenizi dakikalar içinde, doğru formatta hazırlayın
+                </h1>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+                  Formu doldurun, canlı A4 önizlemesini görün ve PDF olarak indirin.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+                <Badge>Türk dilekçe formatı</Badge>
+                <Badge>Canlı A4 önizleme</Badge>
+                <Badge>PDF olarak indir</Badge>
+                <Badge>Ücretsiz</Badge>
+              </div>
             </div>
           </div>
         </section>
 
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
+        <div className="mx-auto max-w-[1400px] px-4 pt-6 sm:px-6">
           {/* Üst reklam alanı */}
           {ADS_ENABLED && (
-            <div className="py-6">
+            <div className="no-print mb-6">
               <AdSlot label="Reklam Alanı — Üst Banner" height={110} slot="top-banner" />
             </div>
           )}
 
           {/* Şablon seçimi */}
-          <section className="mb-8">
-            <h2 className="mb-4 font-serif text-xl font-semibold text-foreground">
-              1. Dilekçe türünü seçin
-            </h2>
+          <div className="no-print mb-6">
             <TemplatePicker
               activeCategory={activeCategory}
               onCategoryChange={handleCategoryChange}
               templateId={templateId}
               onSelect={handleSelectTemplate}
             />
-          </section>
+          </div>
 
           {/* Oluşturucu: form + önizleme */}
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_794px]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_minmax(0,794px)]">
             {/* Sol: form */}
-            <div className="min-w-0">
-              <h2 className="mb-4 font-serif text-xl font-semibold text-foreground">
-                2. Bilgileri doldurun
-              </h2>
+            <div className="no-print min-w-0">
               <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
                 <PetitionForm
                   data={data}
@@ -198,10 +252,10 @@ export default function Home() {
             {/* Sağ: önizleme */}
             <div className="min-w-0">
               <div className="lg:sticky lg:top-20">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-serif text-xl font-semibold text-foreground">
-                    3. Canlı önizleme
-                  </h2>
+                <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-serif text-base font-semibold text-foreground">
+                    Canlı Önizleme
+                  </span>
                   <div className="flex gap-2">
                     <button
                       onClick={handlePrint}
@@ -221,13 +275,9 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto rounded-2xl border border-border bg-[#57606f]/10 p-4">
-                  <div className="mx-auto w-fit shadow-xl shadow-black/10 ring-1 ring-black/5">
-                    <PetitionPreview ref={previewRef} data={data} />
-                  </div>
-                </div>
+                <ScaledPreview previewRef={previewRef} data={data} />
 
-                <p className="mt-3 text-center text-xs text-muted">
+                <p className="no-print mt-3 text-center text-xs text-muted">
                   İndirdiğiniz PDF üzerinde sağ tıklayıp kaydedebilir veya
                   yazdırabilirsiniz.
                 </p>
@@ -237,7 +287,7 @@ export default function Home() {
 
           {/* Alt reklam alanı */}
           {ADS_ENABLED && (
-            <div className="py-8">
+            <div className="no-print py-8">
               <AdSlot label="Reklam Alanı — Alt Banner" height={110} slot="bottom-banner" />
             </div>
           )}
@@ -254,8 +304,8 @@ function Badge({ children }) {
     <span className="inline-flex items-center gap-1.5">
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        width="16"
-        height="16"
+        width="14"
+        height="14"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"

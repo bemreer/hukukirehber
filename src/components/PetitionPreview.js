@@ -74,6 +74,7 @@ const PetitionPreview = forwardRef(function PetitionPreview({ data }, ref) {
       {/* Taraf / Konu bilgileri */}
       <div style={{ marginBottom: "24px" }}>
         {legal && (
+          /* Hukuki dilekçe: DAVACI satırı (TC kimlik varsa parantez içinde) */
           <p style={{ marginBottom: "6px" }}>
             <span style={labelStyle}>DAVACI</span>
             <span>
@@ -100,6 +101,7 @@ const PetitionPreview = forwardRef(function PetitionPreview({ data }, ref) {
           </span>
         </p>
       </div>
+
 
       {/* Açıklamalar */}
       <p style={{ fontWeight: 700, marginBottom: "8px" }}>AÇIKLAMALAR</p>
